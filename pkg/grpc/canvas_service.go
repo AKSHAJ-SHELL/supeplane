@@ -461,3 +461,15 @@ func (s *CanvasService) CommitCanvasRepositoryFiles(ctx context.Context, req *pb
 	organizationID := ctx.Value(authorization.OrganizationContextKey).(string)
 	return canvases.CommitCanvasRepositoryFiles(ctx, s.gitProvider, organizationID, req.CanvasId, req.ExpectedHeadSha, req.Message, req.Operations)
 }
+
+func (s *CanvasService) ReplayExecution(ctx context.Context, req *pb.ReplayExecutionRequest) (*pb.ReplayExecutionResponse, error) {
+	overrides := map[string]any{}
+	for k, v := range req.InputOverrides {
+		overrides[k] = v.AsInterface()
+	}
+	run, err := canvases.ReplayExecution(ctx, req.CanvasId, req.ExecutionId, overrides)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.ReplayExecutionResponse{RunId: run.ID.String()}, nil
+}

@@ -393,6 +393,12 @@ func NewAuthorizationInterceptor(authService Authorization) *AuthorizationInterc
 			DomainType:       models.DomainTypeOrganization,
 			ResourceResolver: canvasResourceResolver,
 		},
+		pbCanvases.Canvases_ReplayExecution_FullMethodName: {
+		Resource:         "canvases",
+		Action:           "update",
+		DomainType:       models.DomainTypeOrganization,
+		ResourceResolver: canvasResourceResolver,
+		},
 		pbCanvases.Canvases_ResolveExecutionErrors_FullMethodName: {
 			Resource:         "canvases",
 			Action:           "update",

@@ -30,33 +30,23 @@ function getReactNodeText(node: React.ReactNode): string {
   if (node === null || node === undefined || typeof node === "boolean") {
     return "";
   }
-
   if (typeof node === "string" || typeof node === "number") {
     return String(node);
   }
-
   if (Array.isArray(node)) {
     return node.map((child) => getReactNodeText(child)).join("");
   }
-
   if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
     return getReactNodeText(node.props.children);
   }
-
   return "";
 }
 
 function getComponentSubtitlePrefix(subtitle: React.ReactNode): string {
   const subtitleText = getReactNodeText(subtitle);
-  if (!subtitleText.trim()) {
-    return "";
-  }
-
+  if (!subtitleText.trim()) return "";
   const [prefix] = subtitleText.split(" · ");
-  if (!subtitleText.includes(" · ") || !prefix?.trim()) {
-    return "";
-  }
-
+  if (!subtitleText.includes(" · ") || !prefix?.trim()) return "";
   return prefix.trim();
 }
 
@@ -64,15 +54,12 @@ function escapeStringValuesForJsonView(value: unknown): unknown {
   if (typeof value === "string") {
     return JSON.stringify(value).slice(1, -1);
   }
-
   if (Array.isArray(value)) {
     return value.map((item) => escapeStringValuesForJsonView(item));
   }
-
   if (value && typeof value === "object") {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, escapeStringValuesForJsonView(item)]));
   }
-
   return value;
 }
 
@@ -89,6 +76,7 @@ export const ChainItem: React.FC<ChainItemProps> = ({
   const [isPayloadModalOpen, setIsPayloadModalOpen] = useState(false);
   const [modalPayload, setModalPayload] = useState<any>(null);
   const [payloadCopied, setPayloadCopied] = useState(false);
+
   const state = useMemo(() => {
     if (!getExecutionState || !item.originalExecution) return item.state;
     const { state } = getExecutionState(item.nodeId || "", item.originalExecution);
@@ -97,28 +85,20 @@ export const ChainItem: React.FC<ChainItemProps> = ({
 
   const eventStateStyle: EventStateStyle = useMemo(() => {
     if (!getExecutionState || !item.originalExecution) {
-      // Fallback to provided state or neutral
       const fallbackState = (item.state as EventState) || "neutral";
       return DEFAULT_EVENT_STATE_MAP[fallbackState] || DEFAULT_EVENT_STATE_MAP["neutral"];
     }
-
     const { map, state } = getExecutionState(item.nodeId || "", item.originalExecution);
     return map[state];
   }, [item.nodeId, item.originalExecution, getExecutionState, item.state]);
 
   const componentSubtitle = useMemo(() => {
-    if (!item.workflowNode?.component || !item.originalExecution) {
-      return undefined;
-    }
-
+    if (!item.workflowNode?.component || !item.originalExecution) return undefined;
     const mapper = getComponentBaseMapper(item.workflowNode.component);
-
-    // Pass a marker to indicate this is from ChainItem, so subtitle can skip issue counts
     const subtitle = mapper.subtitle?.({
       node: buildNodeInfo(item.workflowNode),
       execution: buildExecutionInfo(item.originalExecution),
     });
-
     return getComponentSubtitlePrefix(subtitle);
   }, [item.workflowNode, item.originalExecution]);
 
@@ -146,7 +126,6 @@ export const ChainItem: React.FC<ChainItemProps> = ({
     () => (item.tabData?.configuration ? escapeStringValuesForJsonView(item.tabData.configuration) : undefined),
     [item.tabData],
   );
-
   const modalPayloadPreview = useMemo(() => escapeStringValuesForJsonView(modalPayload), [modalPayload]);
   const showConnectingLine = totalItems && index < totalItems - 1;
   const errorMessage =
@@ -176,7 +155,6 @@ export const ChainItem: React.FC<ChainItemProps> = ({
             </span>
           </div>
           <div className="flex items-center gap-2">
-            {/* Component subtitle */}
             {componentSubtitle && <span className="text-sm text-gray-500 truncate">{componentSubtitle}</span>}
             <div
               className={`uppercase text-[11px] py-[1.5px] px-[5px] font-semibold rounded flex items-center tracking-wide justify-center text-white ${EventBadgeColor}`}
@@ -222,10 +200,7 @@ export const ChainItem: React.FC<ChainItemProps> = ({
               <div key={`${item.id}-child-${childIndex}`} className="flex items-center justify-between gap-2 text-sm">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   <div className="flex-shrink-0">
-                    {React.createElement(resolveIcon("corner-down-right"), {
-                      size: 16,
-                      className: "text-gray-400",
-                    })}
+                    {React.createElement(resolveIcon("corner-down-right"), { size: 16, className: "text-gray-400" })}
                   </div>
                   <ChainItemIcon item={child} size={14} className="text-gray-500" />
                   <span className="text-sm text-gray-500 truncate flex-1">{child.name}</span>
@@ -254,10 +229,8 @@ export const ChainItem: React.FC<ChainItemProps> = ({
                 {!!item.tabData.current && (
                   <button
                     onClick={() => setActiveTab("current")}
-                    className={`py-1.5 ml-4 text-[13px] font-medium rounded-tr-md flex items-center border-b-1 gap-1  ${
-                      activeTab === "current"
-                        ? "text-gray-800 border-b-1 border-gray-800"
-                        : "text-gray-500 hover:text-gray-800"
+                    className={`py-1.5 ml-4 text-[13px] font-medium rounded-tr-md flex items-center border-b-1 gap-1 ${
+                      activeTab === "current" ? "text-gray-800 border-b-1 border-gray-800" : "text-gray-500 hover:text-gray-800"
                     }`}
                   >
                     {React.createElement(resolveIcon("Croissant"), { size: 16 })}
@@ -269,9 +242,7 @@ export const ChainItem: React.FC<ChainItemProps> = ({
                 <button
                   onClick={() => setActiveTab("payload")}
                   className={`py-1.5 ml-4 text-[13px] font-medium rounded-tr-md flex items-center border-b-1 gap-1 ${
-                    activeTab === "payload"
-                      ? "text-gray-800 border-b-1 border-gray-800"
-                      : "text-gray-500 hover:text-gray-800"
+                    activeTab === "payload" ? "text-gray-800 border-b-1 border-gray-800" : "text-gray-500 hover:text-gray-800"
                   }`}
                 >
                   {React.createElement(resolveIcon("code"), { size: 16 })}
@@ -282,14 +253,38 @@ export const ChainItem: React.FC<ChainItemProps> = ({
                 <button
                   onClick={() => setActiveTab("configuration")}
                   className={`py-1.5 ml-4 text-[13px] font-medium rounded-tr-md flex items-center border-b-1 gap-1 ${
-                    activeTab === "configuration"
-                      ? "text-gray-800 border-b-1 border-gray-800"
-                      : "text-gray-500 hover:text-gray-800"
+                    activeTab === "configuration" ? "text-gray-800 border-b-1 border-gray-800" : "text-gray-500 hover:text-gray-800"
                   }`}
                 >
                   {React.createElement(resolveIcon("settings"), { size: 16 })}
                   Config
                 </button>
+              )}
+              {item.executionId && (
+                <div className="ml-auto mr-2">
+                  <SimpleTooltip content="Branch from here">
+                    <button
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        const canvasId = item.originalExecution?.canvasId;
+                        if (!canvasId || !item.executionId) {
+                          console.warn("Missing canvasId or executionId", { canvasId, executionId: item.executionId });
+                          return;
+                        }
+                        const { canvasesReplayExecution } = await import("@/api-client");
+                        await canvasesReplayExecution({
+                          path: { canvasId, executionId: item.executionId },
+                          body: {},
+                        });
+                        alert("Branch created! Check the Runs tab.");
+                      }}
+                      className="flex items-center gap-1 px-2 py-0.5 text-[12px] text-purple-600 hover:text-purple-800 hover:bg-purple-50 rounded"
+                    >
+                      {React.createElement(resolveIcon("git-branch"), { size: 12 })}
+                      Branch
+                    </button>
+                  </SimpleTooltip>
+                </div>
               )}
             </div>
 
@@ -299,7 +294,6 @@ export const ChainItem: React.FC<ChainItemProps> = ({
                 {Object.entries(item.tabData.current).map(([key, value]) => {
                   const stringValue = String(value);
                   const isUrlValue = isUrl(stringValue);
-
                   return (
                     <div key={key} className="flex items-center gap-1 px-2 rounded-md w-full min-w-0 font-medium">
                       <span className="text-[13px] flex-shrink-0 text-right w-[30%] truncate" title={key}>
@@ -358,10 +352,7 @@ export const ChainItem: React.FC<ChainItemProps> = ({
                     </SimpleTooltip>
                     <SimpleTooltip content="Payload">
                       <button
-                        onClick={() => {
-                          setModalPayload(item.tabData!.payload);
-                          setIsPayloadModalOpen(true);
-                        }}
+                        onClick={() => { setModalPayload(item.tabData!.payload); setIsPayloadModalOpen(true); }}
                         className="p-1 text-gray-500 hover:text-gray-800"
                       >
                         {React.createElement(resolveIcon("maximize-2"), { size: 14 })}
@@ -372,14 +363,7 @@ export const ChainItem: React.FC<ChainItemProps> = ({
                 <div className="h-50 overflow-auto rounded -mt-2">
                   <JsonView
                     value={payloadPreview as Record<string, unknown>}
-                    style={{
-                      fontSize: "12px",
-                      fontFamily:
-                        'Monaco, Menlo, "Cascadia Code", "Segoe UI Mono", "Roboto Mono", Consolas, "Courier New", monospace',
-                      backgroundColor: "#ffffff",
-                      color: "#24292e",
-                      padding: "8px",
-                    }}
+                    style={{ fontSize: "12px", fontFamily: 'Monaco, Menlo, "Cascadia Code", "Segoe UI Mono", "Roboto Mono", Consolas, "Courier New", monospace', backgroundColor: "#ffffff", color: "#24292e", padding: "8px" }}
                     className="json-viewer-hide-types"
                     displayObjectSize={false}
                     enableClipboard={false}
@@ -402,10 +386,7 @@ export const ChainItem: React.FC<ChainItemProps> = ({
                     </SimpleTooltip>
                     <SimpleTooltip content="Configuration">
                       <button
-                        onClick={() => {
-                          setModalPayload(item.tabData!.configuration);
-                          setIsPayloadModalOpen(true);
-                        }}
+                        onClick={() => { setModalPayload(item.tabData!.configuration); setIsPayloadModalOpen(true); }}
                         className="p-1 text-gray-500 hover:text-gray-800"
                       >
                         {React.createElement(resolveIcon("maximize-2"), { size: 14 })}
@@ -416,14 +397,7 @@ export const ChainItem: React.FC<ChainItemProps> = ({
                 <div className="h-50 overflow-auto rounded -mt-2">
                   <JsonView
                     value={configurationPreview as Record<string, unknown>}
-                    style={{
-                      fontSize: "12px",
-                      fontFamily:
-                        'Monaco, Menlo, "Cascadia Code", "Segoe UI Mono", "Roboto Mono", Consolas, "Courier New", monospace',
-                      backgroundColor: "#ffffff",
-                      color: "#24292e",
-                      padding: "8px",
-                    }}
+                    style={{ fontSize: "12px", fontFamily: 'Monaco, Menlo, "Cascadia Code", "Segoe UI Mono", "Roboto Mono", Consolas, "Courier New", monospace', backgroundColor: "#ffffff", color: "#24292e", padding: "8px" }}
                     className="json-viewer-hide-types"
                     displayObjectSize={false}
                     enableClipboard={false}
@@ -437,12 +411,7 @@ export const ChainItem: React.FC<ChainItemProps> = ({
         {/* Payload Modal */}
         <Dialog
           open={isPayloadModalOpen}
-          onOpenChange={(open) => {
-            if (!open) {
-              setIsPayloadModalOpen(false);
-              setModalPayload(null);
-            }
-          }}
+          onOpenChange={(open) => { if (!open) { setIsPayloadModalOpen(false); setModalPayload(null); } }}
         >
           <DialogContent
             size="large"
@@ -454,10 +423,7 @@ export const ChainItem: React.FC<ChainItemProps> = ({
               <DialogDescription className="sr-only">Expanded payload viewer.</DialogDescription>
               <SimpleTooltip content={payloadCopied ? "Copied!" : "Copy"} hideOnClick={false}>
                 <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    copyPayloadToClipboard(modalPayload);
-                  }}
+                  onClick={(e) => { e.stopPropagation(); copyPayloadToClipboard(modalPayload); }}
                   className="px-3 py-1 text-sm text-gray-800 bg-gray-50 hover:bg-gray-200 rounded flex items-center gap-1"
                 >
                   {React.createElement(resolveIcon("copy"), { size: 14 })}
@@ -470,13 +436,7 @@ export const ChainItem: React.FC<ChainItemProps> = ({
                 {modalPayload && (
                   <JsonView
                     value={modalPayloadPreview as Record<string, unknown>}
-                    style={{
-                      fontSize: "14px",
-                      fontFamily:
-                        'Monaco, Menlo, "Cascadia Code", "Segoe UI Mono", "Roboto Mono", Consolas, "Courier New", monospace',
-                      backgroundColor: "#ffffff",
-                      color: "#24292e",
-                    }}
+                    style={{ fontSize: "14px", fontFamily: 'Monaco, Menlo, "Cascadia Code", "Segoe UI Mono", "Roboto Mono", Consolas, "Courier New", monospace', backgroundColor: "#ffffff", color: "#24292e" }}
                     className="json-viewer-hide-types"
                     displayObjectSize={false}
                     enableClipboard={false}

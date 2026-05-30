@@ -388,6 +388,18 @@ service Canvases {
     };
   }
 
+
+  rpc ReplayExecution(ReplayExecutionRequest) returns (ReplayExecutionResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/canvases/{canvas_id}/executions/{execution_id}/replay"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Replay execution";
+      description: "Replays a canvas node execution from a given point with optional input overrides";
+      tags: "CanvasNodeExecution";
+    };
+  }
   rpc ResolveExecutionErrors(ResolveExecutionErrorsRequest) returns (ResolveExecutionErrorsResponse) {
     option (google.api.http) = {
       patch: "/api/v1/canvases/{canvas_id}/executions/resolve"
@@ -1152,6 +1164,16 @@ message CancelExecutionRequest {
 }
 
 message CancelExecutionResponse {}
+
+message ReplayExecutionRequest {
+  map<string, google.protobuf.Value> input_overrides = 3;
+  string canvas_id = 1;
+  string execution_id = 2;
+}
+
+message ReplayExecutionResponse {
+  string run_id = 1;
+}
 
 message ResolveExecutionErrorsRequest {
   string canvas_id = 1;
