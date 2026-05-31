@@ -28,6 +28,7 @@ type UseRunCanvasDataParams = {
   me?: SuperplaneMeUser | null;
   visibleNodeExecutionsMap: Record<string, CanvasesCanvasNodeExecution[]>;
   selectedRunFullExecutions: CanvasesCanvasNodeExecution[] | undefined;
+  playheadTime: Date | null;
 };
 
 type UseRunCanvasPresentationParams = {
@@ -61,6 +62,7 @@ export function useRunCanvasData({
   me,
   visibleNodeExecutionsMap,
   selectedRunFullExecutions,
+  playheadTime,
 }: UseRunCanvasDataParams): RunCanvasData | null {
   return useMemo(() => {
     if (
@@ -90,14 +92,15 @@ export function useRunCanvasData({
         nodeExecutionsMap[execution.nodeId] = [];
       }
 
-      nodeExecutionsMap[execution.nodeId].push(
-        hydrateRunExecution(
-          execution,
-          selectedRunFullExecutions,
-          visibleNodeExecutionsMap[execution.nodeId],
-          selectedRun.rootEvent,
-        ),
+      const hydratedExecution = hydrateRunExecution(
+        execution,
+        selectedRunFullExecutions,
+        visibleNodeExecutionsMap[execution.nodeId],
+        selectedRun.rootEvent,
       );
+      const warpedExecution = timeWarpExecution(hydratedExecution, playheadTime);
+      if (!warpedExecution) continue;
+      nodeExecutionsMap[execution.nodeId].push(warpedExecution);
     }
     const prepared = prepareData(
       selectedRunCanvas,
@@ -131,7 +134,37 @@ export function useRunCanvasData({
     me,
     visibleNodeExecutionsMap,
     selectedRunFullExecutions,
+    playheadTime,
   ]);
+}
+
+function toDate(value?: string): Date | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed;
+}
+
+function timeWarpExecution(
+  execution: CanvasesCanvasNodeExecution,
+  playheadTime: Date | null,
+): CanvasesCanvasNodeExecution | null {
+  if (!playheadTime) return execution;
+  const createdAt = toDate(execution.createdAt);
+  if (!createdAt || createdAt > playheadTime) {
+    return null;
+  }
+
+  const finishedAt = toDate(execution.updatedAt);
+  if (!finishedAt || finishedAt > playheadTime) {
+    return {
+      ...execution,
+      state: "STATE_STARTED",
+      result: "RESULT_UNKNOWN",
+    };
+  }
+
+  return execution;
 }
 
 export function useRunCanvasPresentation({

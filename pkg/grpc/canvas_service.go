@@ -463,11 +463,7 @@ func (s *CanvasService) CommitCanvasRepositoryFiles(ctx context.Context, req *pb
 }
 
 func (s *CanvasService) ReplayExecution(ctx context.Context, req *pb.ReplayExecutionRequest) (*pb.ReplayExecutionResponse, error) {
-	overrides := map[string]any{}
-	for k, v := range req.InputOverrides {
-		overrides[k] = v.AsInterface()
-	}
-	run, err := canvases.ReplayExecution(ctx, req.CanvasId, req.ExecutionId, overrides)
+	run, err := canvases.ReplayExecution(ctx, req.CanvasId, req.ExecutionId)
 	if err != nil {
 		return nil, err
 	}

@@ -76,6 +76,8 @@ import { IntegrationCreateDialog } from "@/ui/IntegrationCreateDialog";
 import { ConfigureIntegrationDialog } from "@/ui/ConfigureIntegrationDialog";
 import { statusFiltersToApiFilters, type RunStatusFilter } from "@/ui/Runs/runPresentation";
 import { RunNodeDetailModal } from "@/ui/Runs/RunNodeDetailModal";
+import { RunDiffDialog } from "@/ui/Runs/RunDiffDialog";
+import { TimelineScrubber } from "@/ui/CanvasPage/TimelineScrubber";
 import { deriveDashboardNodeStatuses } from "./dashboard/deriveNodeStatuses";
 import { useDashboardModeActions } from "./dashboard/useDashboardModeActions";
 import { useDashboardTriggerNode } from "./dashboard/useDashboardTriggerNode";
@@ -506,6 +508,9 @@ export function WorkflowPageV2() {
   const isEditing = !!activeCanvasVersionId && isViewingDraftVersion;
   const hasEditableVersion = !!activeCanvasVersionId && isViewingDraftVersion;
   const [runDetailNodeId, setRunDetailNodeId] = useState<string | null>(null);
+  const [playheadTime, setPlayheadTime] = useState<Date | null>(null);
+  const [runDiffCompareRunId, setRunDiffCompareRunId] = useState<string | null>(null);
+  const [isRunDiffOpen, setIsRunDiffOpen] = useState(false);
   const [runsFitAllNonce, setRunsFitAllNonce] = useState(0);
   const [runStatusFilters, setRunStatusFilters] = useState<RunStatusFilter[]>([]);
   const runApiFilters = useMemo(() => statusFiltersToApiFilters(runStatusFilters), [runStatusFilters]);
@@ -543,6 +548,57 @@ export function WorkflowPageV2() {
   );
   const selectedRunExecutionsQuery = useEventExecutions(canvasId!, selectedRun?.rootEvent?.id ?? null);
   const selectedRunFullExecutions = selectedRunExecutionsQuery.data?.executions;
+  const runExecutionTickTimes = useMemo(() => {
+    if (!selectedRunFullExecutions) return [];
+    const uniqueTimes = new Set<number>();
+    for (const execution of selectedRunFullExecutions) {
+      if (!execution.createdAt) continue;
+      const timestamp = new Date(execution.createdAt).getTime();
+      if (!Number.isNaN(timestamp)) {
+        uniqueTimes.add(timestamp);
+      }
+    }
+    return Array.from(uniqueTimes)
+      .sort((left, right) => left - right)
+      .map((timestamp) => new Date(timestamp));
+  }, [selectedRunFullExecutions]);
+  const runTimelineBounds = useMemo(() => {
+    if (!selectedRunFullExecutions || selectedRunFullExecutions.length === 0) return null;
+    let start = Number.POSITIVE_INFINITY;
+    let end = Number.NEGATIVE_INFINITY;
+    for (const execution of selectedRunFullExecutions) {
+      const createdAt = execution.createdAt ? new Date(execution.createdAt).getTime() : Number.NaN;
+      const finishedAt = execution.updatedAt ? new Date(execution.updatedAt).getTime() : Number.NaN;
+      if (!Number.isNaN(createdAt)) {
+        start = Math.min(start, createdAt);
+        end = Math.max(end, createdAt);
+      }
+      if (!Number.isNaN(finishedAt)) {
+        end = Math.max(end, finishedAt);
+      }
+    }
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+    return {
+      runStartTime: new Date(start),
+      runEndTime: new Date(end),
+    };
+  }, [selectedRunFullExecutions]);
+  useEffect(() => {
+    if (!isRunsMode || !selectedRun || !runTimelineBounds) {
+      setPlayheadTime(null);
+      return;
+    }
+    setPlayheadTime(runTimelineBounds.runEndTime);
+  }, [isRunsMode, selectedRun?.id, runTimelineBounds]);
+  const effectivePlayheadTime = playheadTime ?? runTimelineBounds?.runEndTime ?? null;
+  const runDiffCompareRun = useMemo(
+    () => runsData.runs.find((run) => run.id === runDiffCompareRunId) || null,
+    [runDiffCompareRunId, runsData.runs],
+  );
+  useEffect(() => {
+    setIsRunDiffOpen(false);
+    setRunDiffCompareRunId(null);
+  }, [selectedRunId]);
   const { selectedRunCanvas, isSelectedRunVersionLoading } = useSelectedRunCanvas({
     organizationId: organizationId!,
     canvasId: canvasId!,
@@ -1885,6 +1941,7 @@ export function WorkflowPageV2() {
     me,
     visibleNodeExecutionsMap,
     selectedRunFullExecutions,
+    playheadTime: effectivePlayheadTime,
   });
 
   const {
@@ -5672,6 +5729,10 @@ export function WorkflowPageV2() {
                 workflowNodes={canvasNodes}
                 componentIconMap={componentIconMap}
                 onStatusFiltersChange={setRunStatusFilters}
+                onCompareRuns={(otherRunId) => {
+                  setRunDiffCompareRunId(otherRunId);
+                  setIsRunDiffOpen(true);
+                }}
               />
             ) : null
           }
@@ -5716,6 +5777,15 @@ export function WorkflowPageV2() {
             workflowNodes={canvasNodes}
             onClose={() => setRunDetailNodeId(null)}
             onNavigateNode={setRunDetailNodeId}
+          />
+        ) : null}
+        {isRunsMode && selectedRun && runTimelineBounds && effectivePlayheadTime ? (
+          <TimelineScrubber
+            runStartTime={runTimelineBounds.runStartTime}
+            runEndTime={runTimelineBounds.runEndTime}
+            playheadTime={effectivePlayheadTime}
+            onChange={setPlayheadTime}
+            tickTimes={runExecutionTickTimes}
           />
         ) : null}
       </div>
@@ -5814,6 +5884,16 @@ export function WorkflowPageV2() {
         organizationId={organizationId ?? ""}
         onClose={() => setAgentConfigureIntegrationId(null)}
       />
+      {canvasId && selectedRun ? (
+        <RunDiffDialog
+          open={isRunDiffOpen}
+          onOpenChange={setIsRunDiffOpen}
+          canvasId={canvasId}
+          baseRun={selectedRun}
+          compareRun={runDiffCompareRun}
+          workflowNodes={canvasNodes}
+        />
+      ) : null}
     </>
   );
 }

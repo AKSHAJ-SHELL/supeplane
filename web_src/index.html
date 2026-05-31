@@ -12,7 +12,8 @@
     <script>
       window.SUPERPLANE_SENTRY_DSN = "{{ .SentryDSN }}";
       window.SUPERPLANE_SENTRY_ENVIRONMENT = "{{ .SentryEnvironment }}";
-      window.SUPERPLANE_AGENT_ENABLED = {{ .AgentEnabled }}; // boolean literal
+      // Keep this valid under raw Vite (no Go template rendering) and server-rendered HTML.
+      window.SUPERPLANE_AGENT_ENABLED = "{{ .AgentEnabled }}" === "true";
       window.SUPERPLANE_POSTHOG_KEY = "{{ .PostHogKey }}";
     </script>
 

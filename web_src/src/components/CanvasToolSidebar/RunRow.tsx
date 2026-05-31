@@ -30,6 +30,7 @@ export function RunRow({
 }: RunRowProps) {
   const iconSrc = getHeaderIconSrc(triggerNode?.component);
   const iconSlug = triggerNode?.component ? componentIconMap[triggerNode.component] : undefined;
+  const isSandboxReplay = run.rootEvent?.customName === "Replay";
 
   return (
     <div
@@ -78,6 +79,11 @@ export function RunRow({
       >
         {title}
       </span>
+      {isSandboxReplay ? (
+        <span className="shrink-0 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-700">
+          SANDBOX
+        </span>
+      ) : null}
       <button
         type="button"
         title="Copy link to run"

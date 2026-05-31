@@ -396,7 +396,7 @@ service Canvases {
     };
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
       summary: "Replay execution";
-      description: "Replays a canvas node execution from a given point with optional input overrides";
+      description: "Replays a canvas node execution from a given point, creating a new run with the same input as the original";
       tags: "CanvasNodeExecution";
     };
   }
@@ -1166,7 +1166,6 @@ message CancelExecutionRequest {
 message CancelExecutionResponse {}
 
 message ReplayExecutionRequest {
-  map<string, google.protobuf.Value> input_overrides = 3;
   string canvas_id = 1;
   string execution_id = 2;
 }

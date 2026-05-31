@@ -1,6 +1,8 @@
 import type { CanvasesCanvasRun, SuperplaneComponentsNode as ComponentsNode } from "@/api-client";
-import { useCallback, useEffect, useRef, type UIEvent } from "react";
-import type { RunStatusFilter } from "@/ui/Runs/runPresentation";
+import { useCallback, useEffect, useMemo, useRef, useState, type UIEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { getRunStatus, RUN_STATUS_META, type RunStatusFilter } from "@/ui/Runs/runPresentation";
 import { RunsList } from "./RunsList";
 import { RunsToolbar } from "./RunsToolbar";
 import { useAutoLoadMoreOnScroll } from "./useAutoLoadMoreOnScroll";
@@ -19,6 +21,19 @@ export interface RunsTabPanelProps {
   workflowNodes?: ComponentsNode[];
   componentIconMap?: Record<string, string>;
   onStatusFiltersChange?: (filters: RunStatusFilter[]) => void;
+  onCompareRuns?: (otherRunId: string) => void;
+}
+
+function formatRunTime(value?: string) {
+  if (!value) return "Unknown time";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "Unknown time";
+  return parsed.toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 export function RunsTabPanel({
@@ -34,6 +49,7 @@ export function RunsTabPanel({
   workflowNodes = [],
   componentIconMap = {},
   onStatusFiltersChange,
+  onCompareRuns,
 }: RunsTabPanelProps) {
   const {
     search,
@@ -51,6 +67,7 @@ export function RunsTabPanel({
     clearTriggers,
   } = useRunFilters({ runs, workflowNodes, componentIconMap, onStatusFiltersChange });
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [compareRunId, setCompareRunId] = useState<string>("");
   const loadMoreIfNeeded = useAutoLoadMoreOnScroll({
     hasMore: hasNextPage,
     isLoading: isFetchingNextPage,
@@ -67,6 +84,21 @@ export function RunsTabPanel({
     loadMoreIfNeeded(scrollRef.current);
   }, [filteredRuns.length, loadMoreIfNeeded]);
 
+  const compareCandidates = useMemo(
+    () => runs.filter((run) => run.id && run.id !== selectedRunId),
+    [runs, selectedRunId],
+  );
+
+  useEffect(() => {
+    if (compareCandidates.length === 0) {
+      setCompareRunId("");
+      return;
+    }
+    if (!compareRunId || !compareCandidates.some((run) => run.id === compareRunId)) {
+      setCompareRunId(compareCandidates[0]?.id ?? "");
+    }
+  }, [compareCandidates, compareRunId]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <RunsToolbar
@@ -80,6 +112,34 @@ export function RunsTabPanel({
         onToggleTrigger={toggleTrigger}
         onClearTriggers={clearTriggers}
       />
+      {selectedRunId && compareCandidates.length > 0 && onCompareRuns ? (
+        <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2">
+          <Select value={compareRunId} onValueChange={setCompareRunId}>
+            <SelectTrigger className="min-w-0 flex-1" size="sm">
+              <SelectValue placeholder="Compare with..." />
+            </SelectTrigger>
+            <SelectContent>
+              {compareCandidates.map((run) => (
+                <SelectItem key={run.id} value={run.id!}>
+                  {(run.rootEvent?.customName || "Run").trim()} • {RUN_STATUS_META[getRunStatus(run)].label} •{" "}
+                  {formatRunTime(run.createdAt)} ({(run.id || "").slice(0, 8)})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            type="button"
+            size="sm"
+            disabled={!compareRunId}
+            onClick={() => {
+              if (!compareRunId) return;
+              onCompareRuns(compareRunId);
+            }}
+          >
+            Compare
+          </Button>
+        </div>
+      ) : null}
 
       <div
         ref={scrollRef}
